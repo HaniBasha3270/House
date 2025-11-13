@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>البحث عن المنازل - Home Locator</title>
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <!-- Leaflet (خريطة تفاعلية) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+  <style>
+    :root {
+      --primary-color: #2c5aa0;
+      --secondary-color: #1e3a8a;
+      --accent-color: #3b82f6;
+      --light-color: #f8fafc;
+      --dark-color: #1e293b;
+      --success-color: #10b981;
+      --danger-color: #ef4444;
+      --warning-color: #f59e0b;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f5f7fa;
+      color: var(--dark-color);
+      line-height: 1.6;
+    }
+    
+    /* Navbar */
+    .navbar {
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)) !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    .navbar-brand, .nav-link {
+      color: white !important;
+      font-weight: 600;
+    }
+    
+    .navbar-brand {
+      font-size: 1.5rem;
+    }
+    
+    .nav-link {
+      transition: all 0.3s ease;
+      margin: 0 5px;
+      border-radius: 5px;
+    }
+    
+    .nav-link:hover {
+      background-color: rgba(255, 255, 255, 0.2);
+      transform: translateY(-2px);
+    }
+    
+    /* Hero Section */
+    .hero-section {
+      background: linear-gradient(rgba(44, 90, 160, 0.8), rgba(30, 58, 138, 0.9)), url('https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80');
+      background-size: cover;
+      background-position: center;
+      color: white;
+      padding: 80px 0;
+      border-radius: 10px;
+      margin-bottom: 30px;
+    }
+    
+    .hero-section h2 {
+      font-size: 2.5rem;
+      margin-bottom: 20px;
+      text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.3);
+    }
+    
+    .hero-section p {
+      font-size: 1.2rem;
+      max-width: 600px;
+      margin: 0 auto 30px;
+    }
+    
+    /* Cards */
+    .card {
+      border: none;
+      border-radius: 12px;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+      height: 100%;
+    }
+    
+    .card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+    }
+    
+    .card-img-top {
+      height: 200px;
+      object-fit: cover;
+      transition: transform 0.5s ease;
+    }
+    
+    .card:hover .card-img-top {
+      transform: scale(1.05);
+    }
+    
+    .card-body {
+      padding: 20px;
+    }
+    
+    .card-title {
+      color: var(--primary-color);
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    
+    .price-tag {
+      background-color: var(--accent-color);
+      color: white;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-weight: bold;
+      display: inline-block;
+      margin-bottom: 10px;
+    }
+    
+    /* Buttons */
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+      border: none;
+      border-radius: 8px;
+      padding: 10px 25px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 7px 15px rgba(59, 130, 246, 0.4);
+    }
+    
+    .btn-outline-primary {
+      border-color: var(--primary-color);
+      color: var(--primary-color);
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+    
+    .btn-outline-primary:hover {
+      background-color: var(--primary-color);
+      transform: translateY(-3px);
+    }
+    
+    /* Forms */
+    .form-control {
+      border-radius: 8px;
+      padding: 12px 15px;
+      border: 1px solid #e2e8f0;
+      transition: all 0.3s ease;
+    }
+    
+    .form-control:focus {
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+    
+    /* Map */
+    #map {
+      height: 400px;
+      border-radius: 12px;
+      margin-top: 30px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+      border: 1px solid #e2e8f0;
+    }
+    
+    /* Footer */
+    footer {
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      color: white;
+      margin-top: 80px;
+      padding: 50px 0 20px;
+    }
+    
+    footer h3 {
+      font-size: 1.3rem;
+      margin-bottom: 20px;
+      position: relative;
+      padding-bottom: 10px;
+    }
+    
+    footer h3::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 50px;
+      height: 3px;
+      background-color: var(--accent-color);
+      border-radius: 3px;
+    }
+    
+    footer a {
+      color: #e2e8f0;
+      transition: all 0.3s ease;
+    }
+    
+    footer a:hover {
+      color: white;
+      text-decoration: none;
+    }
+    
+    .social-icons a {
+      display: inline-block;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.1);
+      text-align: center;
+      line-height: 40px;
+      margin-left: 10px;
+      transition: all 0.3s ease;
+    }
+    
+    .social-icons a:hover {
+      background-color: var(--accent-color);
+      transform: translateY(-5px);
+    }
+    
+    /* Page transitions */
+    .page {
+      animation: fadeIn 0.5s ease;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+      .hero-section {
+        padding: 50px 0;
+      }
+      
+      .hero-section h2 {
+        font-size: 2rem;
+      }
+      
+      .card-img-top {
+        height: 180px;
+      }
+    }
+    
+    /* Filter section */
+    .filter-section {
+      background-color: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+      margin-bottom: 30px;
+    }
+    
+    /* House details in cards */
+    .house-details {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 15px;
+      color: #64748b;
+    }
+    
+    .house-details span {
+      display: flex;
+      align-items: center;
+    }
+    
+    .house-details i {
+      margin-left: 5px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-light sticky-top">
+  <div class="container">
+    <a class="navbar-brand" href="#" onclick="showPage('home')">
+      <i class="fas fa-home me-2"></i>Home Locator
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('home')">الرئيسية</a></li>
+        <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('listing')">عرض المنازل</a></li>
+        <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('addHouse')">إضافة منزل</a></li>
+        <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('login')">تسجيل الدخول</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Content -->
+<div class="container mt-4" id="content">
+
+  <!-- الصفحة الرئيسية -->
+  <div id="home" class="page">
+    <section class="hero-section text-center rounded">
+      <div class="container">
+        <h2 class="mb-3">اعثر على منزلك المثالي بسهولة!</h2>
+        <p class="mb-5">استكشف المنازل المتاحة في منطقتك أو المدن القريبة. نوفر لك أفضل الخيارات مع تفاصيل كاملة وخرائط تفاعلية.</p>
+        <button class="btn btn-primary btn-lg" onclick="showPage('listing')">
+          ابدأ البحث الآن <i class="fas fa-arrow-left ms-2"></i>
+        </button>
+      </div>
+    </section>
+    
+    <div class="row mt-5">
+      <div class="col-md-4 mb-4">
+        <div class="card text-center p-4">
+          <div class="card-body">
+            <i class="fas fa-search fa-3x text-primary mb-3"></i>
+            <h4 class="card-title">ابحث بسهولة</h4>
+            <p class="card-text">استخدم فلاتر البحث المتقدمة للعثور على المنزل الذي يناسب احتياجاتك وميزانيتك.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 mb-4">
+        <div class="card text-center p-4">
+          <div class="card-body">
+            <i class="fas fa-map-marked-alt fa-3x text-primary mb-3"></i>
+            <h4 class="card-title">خرائط تفاعلية</h4>
+            <p class="card-text">استعرض مواقع المنازل على الخريطة لتحديد الموقع الأنسب لك.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 mb-4">
+        <div class="card text-center p-4">
+          <div class="card-body">
+            <i class="fas fa-home fa-3x text-primary mb-3"></i>
+            <h4 class="card-title">أضف منزلك</h4>
+            <p class="card-text">هل تريد بيع أو تأجير منزلك؟ أضف تفاصيله بسهولة ليظهر للباحثين.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- صفحة عرض المنازل -->
+  <div id="listing" class="page" style="display:none;">
+    <h2 class="text-center mb-4">📍 المنازل المتاحة</h2>
+
+    <!-- Search & Filters -->
+    <div class="filter-section">
+      <div class="row g-3">
+        <div class="col-md-3">
+          <input type="text" id="searchInput" class="form-control" placeholder="ابحث عن منزل بالاسم...">
+        </div>
+        <div class="col-md-2">
+          <select id="cityFilter" class="form-control">
+            <option value="">اختر المدينة</option>
+            <option value="كيغالي">كيغالي</option>
+            <option value="الخرطوم">الخرطوم</option>
+            <option value="جوبا">جوبا</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <input type="number" id="maxPrice" class="form-control" placeholder="السعر الأقصى...">
+        </div>
+        <div class="col-md-2">
+          <select id="roomsFilter" class="form-control">
+            <option value="">عدد الغرف</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3+</option>
+          </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+          <button class="btn btn-primary flex-grow-1" onclick="filterHouses()">
+            <i class="fas fa-search me-2"></i>بحث
+          </button>
+          <button class="btn btn-outline-secondary" onclick="resetFilters()">
+            <i class="fas fa-redo me-2"></i>إعادة ضبط
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row" id="house-list"></div>
+    <div id="map" class="mt-4"></div>
+  </div>
+
+  <!-- صفحة إضافة منزل جديد -->
+  <div id="addHouse" class="page" style="display:none;">
+    <div class="row justify-content-center">
+      <div class="col-md-8">
+        <div class="card">
+          <div class="card-header bg-primary text-white">
+            <h3 class="mb-0">إضافة منزل جديد</h3>
+          </div>
+          <div class="card-body">
+            <form id="add-house-form">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="title" class="form-label">عنوان المنزل</label>
+                  <input type="text" id="title" placeholder="عنوان المنزل" required class="form-control">
+                </div>
+                <div class="col-md-6">
+                  <label for="city" class="form-label">المدينة</label>
+                  <input type="text" id="city" placeholder="المدينة" required class="form-control">
+                </div>
+                <div class="col-md-6">
+                  <label for="price" class="form-label">السعر (دولار)</label>
+                  <input type="number" id="price" placeholder="السعر" required class="form-control">
+                </div>
+                <div class="col-md-6">
+                  <label for="rooms" class="form-label">عدد الغرف</label>
+                  <select id="rooms" class="form-control" required>
+                    <option value="">اختر عدد الغرف</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3+</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label for="latitude" class="form-label">خط العرض</label>
+                  <input type="number" step="any" id="latitude" placeholder="خط العرض" required class="form-control">
+                </div>
+                <div class="col-md-6">
+                  <label for="longitude" class="form-label">خط الطول</label>
+                  <input type="number" step="any" id="longitude" placeholder="خط الطول" required class="form-control">
+                </div>
+                <div class="col-12">
+                  <label for="image" class="form-label">رابط الصورة</label>
+                  <input type="text" id="image" placeholder="رابط الصورة" required class="form-control">
+                </div>
+                <div class="col-12">
+                  <button type="submit" class="btn btn-primary w-100 mt-3">
+                    <i class="fas fa-plus-circle me-2"></i>إضافة المنزل
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- صفحة تسجيل الدخول -->
+  <div id="login" class="page" style="display:none;">
+    <div class="row justify-content-center">
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header bg-primary text-white">
+            <h3 class="mb-0">تسجيل الدخول</h3>
+          </div>
+          <div class="card-body">
+            <form id="login-form">
+              <div class="mb-3">
+                <label for="email" class="form-label">البريد الإلكتروني</label>
+                <input type="email" id="email" placeholder="البريد الإلكتروني" required class="form-control">
+              </div>
+              <div class="mb-3">
+                <label for="password" class="form-label">كلمة المرور</label>
+                <input type="password" id="password" placeholder="كلمة المرور" required class="form-control">
+              </div>
+              <button type="submit" class="btn btn-primary w-100">تسجيل الدخول</button>
+              <div class="text-center mt-3">
+                <a href="#" class="text-primary">نسيت كلمة المرور؟</a>
+              </div>
+              <hr>
+              <div class="text-center">
+                <p>ليس لديك حساب؟ <a href="#" class="text-primary">إنشاء حساب جديد</a></p>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Footer -->
+<footer class="mt-5">
+  <div class="container">
+    <div class="row">
+
+      <!-- القسم 1: معلومات التواصل -->
+      <div class="col-lg-4 col-md-6 mb-4">
+        <h3>📞 تواصل معنا</h3>
+        <p class="mb-2">📧 البريد الإلكتروني: 
+          <a href="mailto:hanibasha3270@gmail.com">hanibasha3270@gmail.com</a>
+        </p>
+        <p class="mb-3">📱 الهاتف: 
+          <a href="tel:+250795741041">+250 795 741 041</a>
+        </p>
+        <div class="social-icons">
+          <a href="#"><i class="fab fa-facebook-f"></i></a>
+          <a href="#"><i class="fab fa-linkedin-in"></i></a>
+          <a href="#"><i class="fab fa-github"></i></a>
+          <a href="#"><i class="fab fa-youtube"></i></a>
+          <a href="#"><i class="fab fa-instagram"></i></a>
+        </div>
+      </div>
+
+      <!-- القسم 2: روابط سريعة -->
+      <div class="col-lg-3 col-md-6 mb-4">
+        <h3>🔗 روابط سريعة</h3>
+        <ul class="list-unstyled">
+          <li class="mb-2"><a href="#" onclick="showPage('home')">الرئيسية</a></li>
+          <li class="mb-2"><a href="#" onclick="showPage('listing')">عرض المنازل</a></li>
+          <li class="mb-2"><a href="#" onclick="showPage('addHouse')">إضافة منزل</a></li>
+          <li class="mb-2"><a href="#" onclick="showPage('login')">تسجيل الدخول</a></li>
+        </ul>
+      </div>
+
+      <!-- القسم 3: نموذج مراسلة -->
+      <div class="col-lg-5 col-md-12 mb-4">
+        <h3>✉️ أرسل لنا رسالة</h3>
+        <form id="contactForm" onsubmit="submitMessage(event)">
+          <div class="row g-2">
+            <div class="col-md-6">
+              <input type="text" id="contactName" placeholder="اسمك" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <input type="email" id="contactEmail" placeholder="البريد الإلكتروني" class="form-control" required>
+            </div>
+            <div class="col-12">
+              <textarea id="contactMessage" placeholder="رسالتك" class="form-control" rows="3" required></textarea>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-success w-100">إرسال الرسالة</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+    </div>
+
+    <div class="text-center pt-3 mt-4 border-top border-light">
+      <p class="mb-0">© 2025 Home Locator. جميع الحقوق محفوظة.</p>
+    </div>
+  </div>
+</footer>
+
+<!-- JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+  // بيانات المنازل
+  let houses = [
+    {id:1, title:"منزل فاخر في كيغالي", city:"كيغالي", description:"منزل حديث مع إطلالة رائعة على المدينة", price:350, rooms:3, latitude:-1.9441, longitude:30.0619, img:"https://images.unsplash.com/photo-1568605114967-8130f3a36994?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80"},
+    {id:2, title:"شقة أنيقة في الخرطوم", city:"الخرطوم", description:"شقة مريحة في موقع مميز بالقرب من الخدمات", price:500, rooms:2, latitude:15.5000, longitude:32.5599, img:"https://images.unsplash.com/photo-1554995207-c18c203602cb?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80"},
+    {id:3, title:"منزل عائلي في جوبا", city:"جوبا", description:"منزل واسع مناسب للعائلات مع حديقة خاصة", price:400, rooms:1, latitude:4.8594, longitude:31.5713, img:"https://images.unsplash.com/photo-1570129477492-45c003edd2be?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80"}
+  ];
+
+  // عرض الصفحة
+  function showPage(page) {
+    document.querySelectorAll('.page').forEach(p => p.style.display='none');
+    document.getElementById(page).style.display='block';
+    if(page==='listing'){displayHouses(houses);}
+  }
+
+  // عرض المنازل في القائمة والخريطة
+  let map = L.map('map').setView([0,0], 2);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+  let markers = [];
+
+  function displayHouses(list){
+    const listDiv = document.getElementById('house-list');
+    listDiv.innerHTML = '';
+    markers.forEach(m=>map.removeLayer(m));
+    markers=[];
+    
+    if(list.length === 0) {
+      listDiv.innerHTML = `
+        <div class="col-12 text-center py-5">
+          <i class="fas fa-home fa-3x text-muted mb-3"></i>
+          <h4 class="text-muted">لا توجد منازل تطابق معايير البحث</h4>
+          <p class="text-muted">جرب تغيير فلاتر البحث للحصول على نتائج أكثر</p>
+        </div>
+      `;
+      return;
+    }
+    
+    list.forEach(h=>{
+      const card = document.createElement('div');
+      card.className='col-lg-4 col-md-6 mb-4';
+      card.innerHTML=`
+        <div class="card h-100">
+          <img src="${h.img}" class="card-img-top" alt="${h.title}">
+          <div class="card-body">
+            <div class="price-tag">$${h.price}/شهرياً</div>
+            <h5 class="card-title">${h.title}</h5>
+            <p class="card-text text-muted">${h.description}</p>
+            <div class="house-details">
+              <span><i class="fas fa-map-marker-alt text-primary"></i> ${h.city}</span>
+              <span><i class="fas fa-bed text-primary"></i> ${h.rooms} غرف</span>
+            </div>
+          </div>
+          <div class="card-footer bg-transparent">
+            <button class="btn btn-outline-primary w-100">عرض التفاصيل</button>
+          </div>
+        </div>
+      `;
+      listDiv.appendChild(card);
+      const marker=L.marker([h.latitude,h.longitude]).addTo(map);
+      marker.bindPopup(`
+        <div class="text-center">
+          <img src="${h.img}" style="width: 200px; height: 120px; object-fit: cover; border-radius: 8px;">
+          <h5 class="mt-2">${h.title}</h5>
+          <p class="mb-1">${h.city} | $${h.price} | ${h.rooms} غرف</p>
+          <button class="btn btn-sm btn-primary mt-1">عرض التفاصيل</button>
+        </div>
+      `);
+      markers.push(marker);
+    });
+    if(markers.length>0){const group=L.featureGroup(markers); map.fitBounds(group.getBounds().pad(0.3));}
+  }
+
+  // Filter
+  function filterHouses(){
+    const search=document.getElementById('searchInput').value.toLowerCase();
+    const city=document.getElementById('cityFilter').value;
+    const maxPrice=parseFloat(document.getElementById('maxPrice').value)||Infinity;
+    const rooms=document.getElementById('roomsFilter').value;
+    const filtered=houses.filter(h=>h.title.toLowerCase().includes(search) &&
+      (city? h.city===city:true) &&
+      parseFloat(h.price)<=maxPrice &&
+      (rooms? (rooms==='3' ? h.rooms>=3 : h.rooms==rooms) : true)
+    );
+    displayHouses(filtered);
+  }
+
+  function resetFilters(){
+    document.getElementById('searchInput').value='';
+    document.getElementById('cityFilter').value='';
+    document.getElementById('maxPrice').value='';
+    document.getElementById('roomsFilter').value='';
+    displayHouses(houses);
+  }
+
+  // إضافة منزل
+  document.getElementById('add-house-form')?.addEventListener('submit', function(e){
+    e.preventDefault();
+    const newHouse={
+      id:houses.length+1,
+      title:document.getElementById('title').value,
+      city:document.getElementById('city').value,
+      price:parseFloat(document.getElementById('price').value),
+      latitude:parseFloat(document.getElementById('latitude').value),
+      longitude:parseFloat(document.getElementById('longitude').value),
+      rooms:parseInt(document.getElementById('rooms').value),
+      img:document.getElementById('image').value,
+      description:"وصف المنزل الجديد"
+    };
+    houses.push(newHouse);
+    alert("تم إضافة المنزل بنجاح!");
+    showPage('listing');
+  });
+
+  // نموذج مراسلة
+  function submitMessage(e){
+    e.preventDefault();
+    const name=document.getElementById('contactName').value;
+    const email=document.getElementById('contactEmail').value;
+    const message=document.getElementById('contactMessage').value;
+    alert(`شكراً ${name}! تم استلام رسالتك:\n"${message}"\nسنرد على بريدك: ${email}`);
+    document.getElementById('contactForm').reset();
+  }
+
+  showPage('home'); // إظهار الصفحة الرئيسية عند الفتح
+</script>
+</body>
+</html>
